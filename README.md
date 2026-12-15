@@ -7,6 +7,7 @@ A full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) application for m
 ## Project Overview
 
 OrderFlow provides a clean, responsive admin dashboard and operational workflows for:
+
 - Maintaining a **Product Master** catalog with unique product codes, pricing, inventory levels, and status controls.
 - Maintaining a **Customer Master** directory with contact validation and active/inactive lifecycle states.
 - Creating and reviewing **Orders** where only active customers and active products can be selected, line/grand totals are recalculated authoritatively on the backend, and product stock is deducted safely.
@@ -16,6 +17,7 @@ OrderFlow provides a clean, responsive admin dashboard and operational workflows
 ## Features and Functionalities
 
 ### Dashboard
+
 - Live dynamic statistics from MongoDB:
   - Total Products & Active Products
   - Total Customers & Active Customers
@@ -25,16 +27,19 @@ OrderFlow provides a clean, responsive admin dashboard and operational workflows
 - Quick action shortcuts for Add Product, Add Customer, and Create Order.
 
 ### Product Master
+
 - Add, view, search (by code or name), filter (by Active/Inactive status), edit, and delete products.
 - Enforces unique product codes (case-insensitive), positive unit price (`> 0`), and non-negative whole-number stock (`>= 0`).
 - Safe deletion protection: prevents deleting products referenced by existing orders (recommending marking them `Inactive` instead).
 
 ### Customer Master
+
 - Add, view, search (by name, email, or mobile number), filter (by Active/Inactive status), edit, and delete customers.
 - Validates required fields, email format, and mobile number format (10–15 digits).
 - Safe deletion protection: prevents deleting customers who have existing orders.
 
 ### Order Management
+
 - **Create Order:**
   - Dropdown limited to `Active` customers with live customer detail preview.
   - Dynamic multi-product order builder limited to `Active` products.
@@ -52,6 +57,7 @@ OrderFlow provides a clean, responsive admin dashboard and operational workflows
 ## Technology Stack
 
 ### Frontend
+
 - **React.js** (Vite)
 - **Tailwind CSS** (`@tailwindcss/vite`)
 - **React Router DOM**
@@ -60,6 +66,7 @@ OrderFlow provides a clean, responsive admin dashboard and operational workflows
 - **Sonner** (toast notifications)
 
 ### Backend
+
 - **Node.js** & **Express.js**
 - **MongoDB** & **Mongoose ODM**
 - **dotenv** & **cors**
@@ -135,17 +142,20 @@ Product_Customer_Order_Assignment/
 ## Installation Instructions
 
 ### Prerequisites
+
 - **Node.js** v18+ (tested with Node.js v24)
 - **npm** v9+
 - **MongoDB** (Local Community Server, Docker container, or MongoDB Atlas cluster)
 
 ### 1. Install Backend Dependencies
+
 ```bash
 cd backend
 npm install
 ```
 
 ### 2. Install Frontend Dependencies
+
 ```bash
 cd ../frontend
 npm install
@@ -156,7 +166,9 @@ npm install
 ## Environment Variable Configuration
 
 ### Backend (`backend/.env`)
+
 Copy `backend/.env.example` to `backend/.env` and update values as needed:
+
 ```env
 PORT=5000
 NODE_ENV=development
@@ -165,7 +177,9 @@ CORS_ORIGIN=http://localhost:5173
 ```
 
 ### Frontend (`frontend/.env`)
+
 Copy `frontend/.env.example` to `frontend/.env`:
+
 ```env
 VITE_API_BASE_URL=http://localhost:5000/api
 ```
@@ -175,8 +189,9 @@ VITE_API_BASE_URL=http://localhost:5000/api
 ## MongoDB Setup
 
 Choose either option:
+
 1. **Local MongoDB:** Start MongoDB locally on port `27017` and set `MONGODB_URI=mongodb://127.0.0.1:27017/product_customer_order_db`.
-   - *Note:* Multi-document ACID transactions work automatically when MongoDB runs as a replica set (including MongoDB Atlas). On standalone local MongoDB instances, the backend automatically uses atomic conditional stock updates (`$gte` + `$inc`) with compensating rollback on failure.
+   - _Note:_ Multi-document ACID transactions work automatically when MongoDB runs as a replica set (including MongoDB Atlas). On standalone local MongoDB instances, the backend automatically uses atomic conditional stock updates (`$gte` + `$inc`) with compensating rollback on failure.
 2. **MongoDB Atlas:** Create a free cluster in MongoDB Atlas, obtain your connection string, and set `MONGODB_URI` in `backend/.env`.
 
 ---
@@ -197,6 +212,7 @@ npm run seed
 ## How to Run Backend
 
 From the `backend/` directory:
+
 ```bash
 # Development mode (with nodemon)
 npm run dev
@@ -204,10 +220,13 @@ npm run dev
 # Production mode
 npm start
 ```
+
 The backend API will run at `http://localhost:5000` (health check: `GET http://localhost:5000/api/health`).
 
 ### Running Automated Backend Integration Tests
+
 The backend includes an integration test suite powered by `node --test`, `supertest`, and `mongodb-memory-server` (Replica Set mode, testing real MongoDB transactions):
+
 ```bash
 cd backend
 npm test
@@ -218,6 +237,7 @@ npm test
 ## How to Run Frontend
 
 From the `frontend/` directory:
+
 ```bash
 # Development server
 npm run dev
@@ -225,6 +245,7 @@ npm run dev
 # Production build
 npm run build
 ```
+
 The frontend app will run at `http://localhost:5173`.
 
 ---
@@ -232,39 +253,44 @@ The frontend app will run at `http://localhost:5173`.
 ## API Endpoints
 
 ### Health
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/health` | API health check |
+
+| Method | Endpoint      | Description      |
+| :----- | :------------ | :--------------- |
+| `GET`  | `/api/health` | API health check |
 
 ### Dashboard
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/dashboard/stats` | Dynamic counts, revenue, recent orders, low stock products |
+
+| Method | Endpoint               | Description                                                |
+| :----- | :--------------------- | :--------------------------------------------------------- |
+| `GET`  | `/api/dashboard/stats` | Dynamic counts, revenue, recent orders, low stock products |
 
 ### Products
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/products` | Create a new product |
-| `GET` | `/api/products` | List products (`search`, `status`, `page`, `limit`, `all`) |
-| `GET` | `/api/products/:id` | Get single product by ID |
-| `PUT` | `/api/products/:id` | Update product by ID |
+
+| Method   | Endpoint            | Description                                                 |
+| :------- | :------------------ | :---------------------------------------------------------- |
+| `POST`   | `/api/products`     | Create a new product                                        |
+| `GET`    | `/api/products`     | List products (`search`, `status`, `page`, `limit`, `all`)  |
+| `GET`    | `/api/products/:id` | Get single product by ID                                    |
+| `PUT`    | `/api/products/:id` | Update product by ID                                        |
 | `DELETE` | `/api/products/:id` | Delete product (blocked with `409` if referenced in orders) |
 
 ### Customers
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/customers` | Create a new customer |
-| `GET` | `/api/customers` | List customers (`search`, `status`, `page`, `limit`, `all`) |
-| `GET` | `/api/customers/:id` | Get single customer by ID |
-| `PUT` | `/api/customers/:id` | Update customer by ID |
+
+| Method   | Endpoint             | Description                                                  |
+| :------- | :------------------- | :----------------------------------------------------------- |
+| `POST`   | `/api/customers`     | Create a new customer                                        |
+| `GET`    | `/api/customers`     | List customers (`search`, `status`, `page`, `limit`, `all`)  |
+| `GET`    | `/api/customers/:id` | Get single customer by ID                                    |
+| `PUT`    | `/api/customers/:id` | Update customer by ID                                        |
 | `DELETE` | `/api/customers/:id` | Delete customer (blocked with `409` if referenced in orders) |
 
 ### Orders
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/orders` | Create an order, recalculate totals, and deduct stock |
-| `GET` | `/api/orders` | List orders (`search`, `startDate`, `endDate`, `page`, `limit`) |
-| `GET` | `/api/orders/:id` | Get complete order details with populated customer & items |
+
+| Method | Endpoint          | Description                                                     |
+| :----- | :---------------- | :-------------------------------------------------------------- |
+| `POST` | `/api/orders`     | Create an order, recalculate totals, and deduct stock           |
+| `GET`  | `/api/orders`     | List orders (`search`, `startDate`, `endDate`, `page`, `limit`) |
+| `GET`  | `/api/orders/:id` | Get complete order details with populated customer & items      |
 
 ---
 
@@ -293,4 +319,9 @@ The frontend app will run at `http://localhost:5173`.
 
 ## AI Tools Used
 
-- **Antigravity (Google DeepMind AI Coding Assistant)** — used for project scaffolding, backend/frontend implementation, test creation, and documentation.
+The following AI tools were used as development assistants during this project:
+
+- **Antigravity** — used to assist with project setup, frontend and backend implementation, code generation, and documentation.
+- **ChatGPT** — used to help understand application logic and technical concepts, troubleshoot errors, review implementation approaches, and clarify development steps.
+- **Claude AI** — used to help understand code and project logic, investigate and resolve development errors, and review implementation approaches.
+  AI tools were used for assistance and learning. The generated or suggested code was reviewed, tested, and integrated as part of the project development process.
