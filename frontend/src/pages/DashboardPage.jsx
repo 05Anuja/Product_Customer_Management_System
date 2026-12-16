@@ -270,7 +270,12 @@ const DashboardPage = () => {
                     >
                       {product.productName}
                     </Link>
-                    <div className="mt-1 flex items-center gap-2">
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      {product.productId && (
+                        <span className="font-mono text-xs font-semibold text-indigo-600">
+                          {product.productId}
+                        </span>
+                      )}
                       <span className="text-xs text-slate-500">{product.productCode}</span>
                       <StatusBadge status={product.status} />
                     </div>

@@ -9,6 +9,7 @@ const Product = require('../models/Product');
 const Customer = require('../models/Customer');
 const Order = require('../models/Order');
 const Counter = require('../models/Counter');
+const { initializeProductCounter } = require('../utils/productIdGenerator');
 
 let replSet;
 
@@ -68,6 +69,7 @@ describe('Product Master API', () => {
       status: 'Active',
     });
     assert.equal(created.status, 201);
+    assert.equal(created.body.data.productId, 'PRD-0001');
     assert.equal(created.body.data.productCode, 'PRD-01');
     const productId = created.body.data._id;
 
@@ -86,8 +88,9 @@ describe('Product Master API', () => {
     assert.equal(listRes.status, 200);
     assert.equal(listRes.body.data.length, 1);
 
-    // Update
+    // Update (ensure tampered productId cannot overwrite generated productId)
     const updated = await request(app).put(`/api/products/${productId}`).send({
+      productId: 'PRD-9999',
       productCode: 'PRD-01',
       productName: 'Pro Wireless Mouse',
       unitPrice: 29.99,
@@ -95,11 +98,139 @@ describe('Product Master API', () => {
       status: 'Active',
     });
     assert.equal(updated.status, 200);
+    assert.equal(updated.body.data.productId, 'PRD-0001');
     assert.equal(updated.body.data.productName, 'Pro Wireless Mouse');
 
     // Delete unreferenced product
     const deleted = await request(app).delete(`/api/products/${productId}`);
     assert.equal(deleted.status, 200);
+  });
+
+  it('generates sequential productIds, never reuses deleted IDs, and handles concurrency', async () => {
+    // 1. Sequential creation ignores any client-supplied productId
+    const p1 = await request(app).post('/api/products').send({
+      productId: 'CUSTOM-999',
+      productCode: 'SKU-A',
+      productName: 'Item A',
+      unitPrice: 10,
+      availableStock: 5,
+      status: 'Active',
+    });
+    const p2 = await request(app).post('/api/products').send({
+      productCode: 'SKU-B',
+      productName: 'Item B',
+      unitPrice: 20,
+      availableStock: 5,
+      status: 'Active',
+    });
+    assert.equal(p1.status, 201);
+    assert.equal(p2.status, 201);
+    assert.equal(p1.body.data.productId, 'PRD-0001');
+    assert.equal(p2.body.data.productId, 'PRD-0002');
+
+    // 2. Search by generated productId
+    const searchRes = await request(app).get('/api/products?search=PRD-0002');
+    assert.equal(searchRes.status, 200);
+    assert.equal(searchRes.body.data.length, 1);
+    assert.equal(searchRes.body.data[0].productCode, 'SKU-B');
+
+    // 3. Delete PRD-0002 and ensure next product gets PRD-0003 (not reused)
+    const delRes = await request(app).delete(`/api/products/${p2.body.data._id}`);
+    assert.equal(delRes.status, 200);
+
+    const p3 = await request(app).post('/api/products').send({
+      productCode: 'SKU-C',
+      productName: 'Item C',
+      unitPrice: 30,
+      availableStock: 5,
+      status: 'Active',
+    });
+    assert.equal(p3.status, 201);
+    assert.equal(p3.body.data.productId, 'PRD-0003');
+
+    // 4. Simultaneous product creation generates distinct sequential IDs
+    const concurrentReqs = [1, 2, 3, 4, 5].map((n) =>
+      request(app).post('/api/products').send({
+        productCode: `CONC-${n}`,
+        productName: `Concurrent Product ${n}`,
+        unitPrice: 15 + n,
+        availableStock: 10,
+        status: 'Active',
+      })
+    );
+    const concurrentRes = await Promise.all(concurrentReqs);
+    for (const res of concurrentRes) {
+      assert.equal(res.status, 201);
+    }
+    const generatedIds = concurrentRes.map((r) => r.body.data.productId).sort();
+    assert.deepEqual(generatedIds, ['PRD-0004', 'PRD-0005', 'PRD-0006', 'PRD-0007', 'PRD-0008']);
+  });
+
+  it('handles legacy products without productId and initializes counter without resetting on restart', async () => {
+    // Multiple legacy products without productId coexist safely with the unique index
+    const legacy1 = await Product.create({
+      productCode: 'LEG-01',
+      productName: 'Legacy Item 1',
+      unitPrice: 12,
+      availableStock: 3,
+      status: 'Active',
+    });
+    const legacy2 = await Product.create({
+      productCode: 'LEG-02',
+      productName: 'Legacy Item 2',
+      unitPrice: 14,
+      availableStock: 4,
+      status: 'Active',
+    });
+
+    // Legacy product can still be updated safely
+    const legacyUpdate = await request(app).put(`/api/products/${legacy1._id}`).send({
+      productCode: 'LEG-01',
+      productName: 'Legacy Item 1 Updated',
+      unitPrice: 13,
+      availableStock: 6,
+      status: 'Active',
+    });
+    assert.equal(legacyUpdate.status, 200);
+    assert.equal(legacyUpdate.body.data.productName, 'Legacy Item 1 Updated');
+    assert.equal(legacy2.productId, undefined);
+
+    // Existing product with PRD-0005 and missing Counter initializes counter to 5
+    const seededHigh = await Product.create({
+      productId: 'PRD-0005',
+      productCode: 'HIGH-05',
+      productName: 'Existing Numbered Product',
+      unitPrice: 50,
+      availableStock: 10,
+      status: 'Active',
+    });
+    assert.equal(seededHigh.productId, 'PRD-0005');
+
+    await initializeProductCounter();
+    const nextCreated = await request(app).post('/api/products').send({
+      productCode: 'NEW-06',
+      productName: 'New Product After Legacy',
+      unitPrice: 25,
+      availableStock: 10,
+      status: 'Active',
+    });
+    assert.equal(nextCreated.status, 201);
+    assert.equal(nextCreated.body.data.productId, 'PRD-0006');
+
+    // Delete PRD-0006 and simulate app restart: counter must NOT reset back to 5
+    await request(app).delete(`/api/products/${nextCreated.body.data._id}`);
+    const seqAfterRestart = await initializeProductCounter();
+    assert.equal(seqAfterRestart, 6);
+
+    const afterRestartCreated = await request(app).post('/api/products').send({
+      productCode: 'NEW-07',
+      productName: 'Product After Restart',
+      unitPrice: 35,
+      availableStock: 10,
+      status: 'Active',
+    });
+    assert.equal(afterRestartCreated.status, 201);
+    assert.equal(afterRestartCreated.body.data.productId, 'PRD-0007');
   });
 });
 

@@ -23,6 +23,8 @@ const errorHandler = (err, req, res, next) => {
     if (duplicateFields.includes('productCode')) {
       message = `Product code "${err.keyValue.productCode}" already exists`;
       errors = [{ field: 'productCode', message }];
+    } else if (duplicateFields.includes('productId')) {
+      message = `Product ID "${err.keyValue.productId}" already exists`;
     } else if (duplicateFields.includes('orderNumber')) {
       message = 'Order number conflict occurred, please retry';
     } else {

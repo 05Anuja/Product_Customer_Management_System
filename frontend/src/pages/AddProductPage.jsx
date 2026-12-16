@@ -13,8 +13,13 @@ const AddProductPage = () => {
   const handleSubmit = async (payload) => {
     try {
       setIsSubmitting(true);
-      await createProduct(payload);
-      notifySuccess('Product created successfully');
+      const res = await createProduct(payload);
+      const generatedId = res?.data?.productId;
+      notifySuccess(
+        generatedId
+          ? `Product ${generatedId} created successfully`
+          : 'Product created successfully'
+      );
       navigate('/products');
       return null;
     } catch (error) {

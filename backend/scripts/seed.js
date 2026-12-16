@@ -6,6 +6,7 @@ const Customer = require('../models/Customer');
 const Order = require('../models/Order');
 const Counter = require('../models/Counter');
 const { calculateLineTotal, calculateGrandTotal } = require('../utils/currency');
+const { formatProductId, PRODUCT_COUNTER_ID } = require('../utils/productIdGenerator');
 
 const sampleProducts = [
   {
@@ -211,7 +212,12 @@ const seedDatabase = async () => {
       Counter.deleteMany({}),
     ]);
 
-    const products = await Product.insertMany(sampleProducts);
+    const productsWithIds = sampleProducts.map((product, index) => ({
+      ...product,
+      productId: formatProductId(index + 1),
+    }));
+
+    const products = await Product.insertMany(productsWithIds);
     const customers = await Customer.insertMany(sampleCustomers);
 
     const now = new Date();
@@ -237,7 +243,10 @@ const seedDatabase = async () => {
     ];
 
     await Order.insertMany(sampleOrders);
-    await Counter.create({ _id: 'orderNumber', seq: sampleOrders.length });
+    await Counter.insertMany([
+      { _id: 'orderNumber', seq: sampleOrders.length },
+      { _id: PRODUCT_COUNTER_ID, seq: products.length },
+    ]);
 
     console.log(
       `Seed complete: ${products.length} products, ${customers.length} customers, ${sampleOrders.length} orders inserted.`

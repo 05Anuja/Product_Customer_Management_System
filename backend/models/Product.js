@@ -2,6 +2,11 @@ const mongoose = require('mongoose');
 
 const productSchema = new mongoose.Schema(
   {
+    productId: {
+      type: String,
+      trim: true,
+      immutable: true,
+    },
     productCode: {
       type: String,
       required: [true, 'Product code is required'],
@@ -43,6 +48,12 @@ const productSchema = new mongoose.Schema(
   {
     timestamps: true,
   }
+);
+
+// Unique index on generated productId while safely allowing legacy records without one
+productSchema.index(
+  { productId: 1 },
+  { unique: true, partialFilterExpression: { productId: { $type: 'string' } } }
 );
 
 // Case-insensitive unique index ensures "prd-01" and "PRD-01" cannot both exist

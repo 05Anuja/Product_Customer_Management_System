@@ -1,22 +1,22 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
-import { deleteProduct, getProducts } from '../services/productService';
-import { useNotification } from '../context/NotificationContext';
-import useDebounce from '../hooks/useDebounce';
-import { formatCurrency } from '../utils/currency';
-import { getErrorMessage } from '../utils/formatters';
-import DataTable from '../components/DataTable';
-import SearchBar from '../components/SearchBar';
-import StatusBadge from '../components/StatusBadge';
-import ConfirmModal from '../components/ConfirmModal';
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Plus, Pencil, Trash2 } from "lucide-react";
+import { deleteProduct, getProducts } from "../services/productService";
+import { useNotification } from "../context/NotificationContext";
+import useDebounce from "../hooks/useDebounce";
+import { formatCurrency } from "../utils/currency";
+import { getErrorMessage } from "../utils/formatters";
+import DataTable from "../components/DataTable";
+import SearchBar from "../components/SearchBar";
+import StatusBadge from "../components/StatusBadge";
+import ConfirmModal from "../components/ConfirmModal";
 
 const ProductListPage = () => {
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -36,7 +36,7 @@ const ProductListPage = () => {
       setProducts(res.data || []);
       setPagination(res.pagination || null);
     } catch (error) {
-      notifyError(getErrorMessage(error, 'Failed to fetch products'));
+      notifyError(getErrorMessage(error, "Failed to fetch products"));
     } finally {
       setLoading(false);
     }
@@ -61,11 +61,13 @@ const ProductListPage = () => {
     try {
       setIsDeleting(true);
       await deleteProduct(deleteTarget._id);
-      notifySuccess(`Product "${deleteTarget.productName}" deleted successfully`);
+      notifySuccess(
+        `Product "${deleteTarget.productName}" deleted successfully`,
+      );
       setDeleteTarget(null);
       fetchProducts();
     } catch (error) {
-      notifyError(getErrorMessage(error, 'Failed to delete product'));
+      notifyError(getErrorMessage(error, "Failed to delete product"));
     } finally {
       setIsDeleting(false);
     }
@@ -73,35 +75,50 @@ const ProductListPage = () => {
 
   const columns = [
     {
-      key: 'productCode',
-      header: 'Product Code',
+      key: "productId",
+      header: "Product ID",
       render: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-800">{row.productCode}</span>
+        <span className="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/15">
+          {row.productId || "—"}
+        </span>
       ),
     },
     {
-      key: 'productName',
-      header: 'Product Name',
-      render: (row) => <span className="font-medium text-slate-900">{row.productName}</span>,
+      key: "productCode",
+      header: "Product Code",
+      render: (row) => (
+        <span className="font-mono text-xs font-semibold text-slate-800">
+          {row.productCode}
+        </span>
+      ),
     },
     {
-      key: 'unitPrice',
-      header: 'Unit Price',
-      align: 'right',
-      render: (row) => <span className="font-medium">{formatCurrency(row.unitPrice)}</span>,
+      key: "productName",
+      header: "Product Name",
+      render: (row) => (
+        <span className="font-medium text-slate-900">{row.productName}</span>
+      ),
     },
     {
-      key: 'availableStock',
-      header: 'Available Stock',
-      align: 'right',
+      key: "unitPrice",
+      header: "Unit Price",
+      align: "right",
+      render: (row) => (
+        <span className="font-medium">{formatCurrency(row.unitPrice)}</span>
+      ),
+    },
+    {
+      key: "availableStock",
+      header: "Available Stock",
+      align: "right",
       render: (row) => (
         <span
           className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${
             row.availableStock === 0
-              ? 'bg-rose-50 text-rose-700'
+              ? "bg-rose-50 text-rose-700"
               : row.availableStock <= 10
-              ? 'bg-amber-50 text-amber-700'
-              : 'bg-slate-100 text-slate-700'
+                ? "bg-amber-50 text-amber-700"
+                : "bg-slate-100 text-slate-700"
           }`}
         >
           {row.availableStock}
@@ -109,14 +126,14 @@ const ProductListPage = () => {
       ),
     },
     {
-      key: 'status',
-      header: 'Status',
+      key: "status",
+      header: "Status",
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
-      key: 'actions',
-      header: 'Actions',
-      align: 'right',
+      key: "actions",
+      header: "Actions",
+      align: "right",
       render: (row) => (
         <div className="inline-flex items-center justify-end gap-1.5">
           <Link
@@ -146,7 +163,7 @@ const ProductListPage = () => {
           <SearchBar
             value={search}
             onChange={handleSearchChange}
-            placeholder="Search by product code or name..."
+            placeholder="Search by product ID, code, or name..."
           />
           <select
             value={statusFilter}
@@ -191,7 +208,9 @@ const ProductListPage = () => {
       <ConfirmModal
         isOpen={Boolean(deleteTarget)}
         title="Delete Product"
-        message={`Are you sure you want to delete "${deleteTarget?.productName}" (${deleteTarget?.productCode})? This action cannot be undone.`}
+        message={`Are you sure you want to delete "${deleteTarget?.productName}" (${
+          deleteTarget?.productId ? `${deleteTarget.productId} / ` : ""
+        }${deleteTarget?.productCode})? This action cannot be undone.`}
         confirmText="Delete Product"
         isLoading={isDeleting}
         onConfirm={handleDeleteConfirm}

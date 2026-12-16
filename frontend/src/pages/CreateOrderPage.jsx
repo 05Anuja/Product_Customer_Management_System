@@ -321,6 +321,7 @@ const CreateOrderPage = () => {
                             value={p._id}
                             disabled={alreadyPickedElsewhere || outOfStock}
                           >
+                            {p.productId ? `${p.productId} · ` : ''}
                             {p.productCode} — {p.productName} ({formatCurrency(p.unitPrice)})
                             {outOfStock ? ' [Out of stock]' : ` [${p.availableStock} in stock]`}
                             {alreadyPickedElsewhere ? ' [Already added]' : ''}
